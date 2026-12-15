@@ -6,9 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Context, Logger } from "@deepseek-ai/cordis";
 import type { WebRoute } from "@deepseek-ai/dsh-host-webserver";
-import type { ToolActivationContext, ToolDefinition, ToolRegistrationOptions } from "@deepseek-ai/dsh-tools";
+import type { ToolDefinition } from "@deepseek-ai/dsh-tools";
 import type { Tracker } from "../src/plugin/tracker.ts";
 import type { Config } from "../src/plugin/bundle.ts";
+import { WorkgroupIdSchema } from "../src/core/ids.ts";
 import { importIdentity } from "../src/plugin/stores.ts";
 
 const trackers: Tracker[] = [];
@@ -52,14 +53,9 @@ interface FakeClaim {
   turn: number;
 }
 
-interface RegisteredTool {
-  definition: ToolDefinition;
-  options?: ToolRegistrationOptions;
-}
-
 /** The host services `apply` registers into; the fake implements only these. */
 interface FakeServices {
-  tools: { register(definition: ToolDefinition, options?: ToolRegistrationOptions): Cleanup | undefined };
+  tools: { register(definition: ToolDefinition): Cleanup };
   webServer: { register(route: WebRoute): Cleanup };
   agents: { get(id: string): unknown };
   sandboxPolicy: { resolve(request: { session?: unknown }): Record<string, unknown> };
@@ -104,7 +100,7 @@ const noopLogger = { info() {}, warn() {}, error() {}, debug() {} } as unknown a
 type LoggerService = Logger & ((name?: string) => Logger);
 
 function fakeHost(dshHome: string) {
-  const tools: RegisteredTool[] = [];
+  const tools: ToolDefinition[] = [];
   const routes: WebRoute[] = [];
   const disposers: Cleanup[] = [];
   const claims: Array<(payload: FakeClaim) => void> = [];
@@ -114,9 +110,12 @@ function fakeHost(dshHome: string) {
 
   const services: FakeServices = {
     tools: {
-      register: (definition, options) => {
-        tools.push({ definition, options });
-        return undefined;
+      register: (definition) => {
+        tools.push(definition);
+        return () => {
+          const index = tools.indexOf(definition);
+          if (index !== -1) tools.splice(index, 1);
+        };
       },
     },
     webServer: {
@@ -265,8 +264,9 @@ async function applied(
 
 describe("plugin apply", () => {
   it("composes the tool, the panel route, the settings policy and one unload disposer", async () => {
-    const host = await applied();
-    expect(host.tools.map((entry) => entry.definition.name)).toEqual(["orca_pod"]);
+    const host = await applied({ settings: { workgroup_id: "wg-a", port: 0 }, password: "secret" });
+    await pods[0]!.orca();
+    expect(host.tools.map((entry) => entry.name)).toEqual(["orca_pod"]);
     expect(host.routes).toHaveLength(1);
     expect(host.claims).toHaveLength(1);
     expect(host.configured).toEqual([{ auto: false }]);
@@ -276,6 +276,7 @@ describe("plugin apply", () => {
     // sandbox policy, agents, panel route, settings page, llm, default model.
     expect(host.scopes.flatMap((scope) => scope.cleanups)).toHaveLength(6);
     for (const dispose of host.disposers) await dispose();
+    expect(host.tools).toEqual([]);
   });
 
   it("starts the tracker at once, and finds sessions through the host's registry", async () => {
@@ -295,8 +296,15 @@ describe("plugin apply", () => {
 
   it("hides the tool until the workgroup credentials exist", async () => {
     const host = await applied();
-    const when = host.tools[0]?.options?.when;
-    expect(when?.({} as ToolActivationContext)).toBe(false);
+    const pod = pods[0]!;
+    await expect(pod.orca()).rejects.toThrow(/not set up yet/);
+    expect(host.tools).toEqual([]);
+
+    await pod.reconfigure({ workgroup_id: WorkgroupIdSchema.parse("wg-a"), workgroup_password: "secret", port: 0 });
+    expect(host.tools.map((entry) => entry.name)).toEqual(["orca_pod"]);
+
+    await pod.reset();
+    expect(host.tools).toEqual([]);
     for (const dispose of host.disposers) await dispose();
   });
 

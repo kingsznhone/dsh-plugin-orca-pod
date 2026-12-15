@@ -23,7 +23,7 @@ import {
   type SessionUpdate,
 } from "@agentclientprotocol/sdk";
 
-import crossSpawn from "cross-spawn";
+import { spawn as crossSpawn } from "cross-spawn";
 
 const STDERR_TAIL = 4096;
 /** How long a child gets to exit after SIGTERM before its tree is killed. */

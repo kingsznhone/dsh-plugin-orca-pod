@@ -98,11 +98,30 @@ export function apply(ctx: Context, config: Config): void {
   // decide who hears about a task when it ends.
   const tracker = new Tracker(pod, logger, (id) => agents.current()?.get(id));
 
+  // The tool is only visible once the workgroup credentials exist: before that
+  // every call would fail with "orca node is not running: the workgroup and its
+  // password are not set up yet" and clutter the tool list.
+  const tool = new PodTool({ kind: "host", pod }, sandbox).definition();
+  let unregisterTool: (() => void) | undefined;
+  const syncTool = (): void => {
+    if (pod.configured) {
+      unregisterTool ??= ctx.tools.register(tool);
+    } else {
+      unregisterTool?.();
+      unregisterTool = undefined;
+    }
+  };
+  const stopSyncingTool = pod.changes.subscribe(syncTool);
+  syncTool();
+
   // Hook in, in the order the host unloads and uses it. Cordis runs the returned
   // disposer when the plugin fiber unloads (DSH exit, reload, or the bundle being
   // disabled); it awaits the orca node shutdown.
   ctx.effect(
     () => async () => {
+      stopSyncingTool();
+      unregisterTool?.();
+      unregisterTool = undefined;
       tracker.stop();
       await pod.stop();
     },
@@ -116,10 +135,6 @@ export function apply(ctx: Context, config: Config): void {
   // password or the node key: the pod restarts once to use it.
   ctx.on("credentials/reference-updated", (ref) => pod.credentialsChanged(ref));
   ctx.on("credentials/record-updated", (key) => pod.credentialsChanged(key));
-  // The tool is only visible once the workgroup credentials exist: before that
-  // every call would fail with "orca node is not running: the workgroup and its
-  // password are not set up yet" and clutter the tool list.
-  ctx.tools.register(new PodTool({ kind: "host", pod }, sandbox).definition(), { when: () => pod.configured });
   new PanelRoutes(pod, tracker, feed).register(ctx);
   // The skill ships inside the package and is registered in memory; no copy is
   // written to a user skill root. A task session never registers it: the task

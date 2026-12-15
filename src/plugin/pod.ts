@@ -25,6 +25,7 @@ import { isLoopbackHost } from "@deepseek-ai/dsh-host-webserver";
 import type { Context, Logger } from "@deepseek-ai/cordis";
 
 import { errorMessage } from "../core/errors.ts";
+import { ChangeSignal } from "../core/events.ts";
 import { normalizePeerUrl } from "../core/net.ts";
 import type { WorkgroupId } from "../core/ids.ts";
 import { Orca } from "../node/orca.ts";
@@ -135,6 +136,8 @@ export class Pod {
   private restarting = 0;
 
   private readonly stores: PodStores;
+  /** Fires when `configured` changes after a (re)start reads settings and credentials. */
+  readonly changes: ChangeSignal;
 
   constructor(
     private readonly logger: Logger,
@@ -145,6 +148,7 @@ export class Pod {
     readonly dataRoot: string,
   ) {
     this.stores = new PodStores(host);
+    this.changes = new ChangeSignal(logger);
     this.file = new SettingsFile(dataRoot);
     // The host's model catalog changes while the pod lives: install it on whichever node runs.
     catalog.changes.subscribe(() => {
@@ -299,6 +303,7 @@ export class Pod {
    * the new run is visible while its peers are still being joined. Queue only.
    */
   private async bringUp(change?: () => Promise<void>): Promise<Orca | null> {
+    const wasConfigured = this.configured;
     try {
       if (this.outcome.kind === "stopped") return null;
       await change?.();
@@ -330,6 +335,7 @@ export class Pod {
       }
     } finally {
       this.restarting -= 1;
+      if (this.configured !== wasConfigured) this.changes.notify();
     }
   }
 
