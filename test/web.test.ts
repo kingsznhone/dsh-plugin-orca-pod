@@ -490,8 +490,9 @@ describe("panel HTTP bridge", () => {
     };
     const api = fakeApi();
     new PanelRoutes(api.pod, api.tracker, catalogFeed()).register(ctx as never);
-    // No browser admission, no panel: the route waits for the host's connection service too.
-    expect(fenced).toEqual([["webServer", "connection"]]);
+    // No browser admission, no panel: the route waits for the host's connection
+    // and the nested authentication service that `connection.admit()` reads.
+    expect(fenced).toEqual([["webServer", "connection", "connection.authentication"]]);
     expect(registered).toHaveLength(1);
     expect(registered[0]).toMatchObject({ kind: "prefix", path: POD_API_PREFIX });
     expect(cleanups).toHaveLength(1);

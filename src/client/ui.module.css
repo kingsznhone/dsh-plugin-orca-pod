@@ -168,12 +168,14 @@
 
 /* ---- Detail dialogs ---- */
 
-.dialog {
+/* DSH 0.3 loads its Modal CSS after this plugin's styles; repeat the class so
+   detail dialog widths win over Modal's default 380px at equal specificity. */
+.dialog.dialog {
   width: min(640px, 100%);
   max-height: min(820px, 100%);
 }
 
-.dialogWide {
+.dialogWide.dialogWide {
   width: min(1000px, 100%);
   max-height: min(820px, 100%);
 }

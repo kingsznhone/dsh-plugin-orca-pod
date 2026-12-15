@@ -25,7 +25,7 @@ Say one sentence to the agent in DeepSeek Harness on any of your machines, and t
 
 > 💬 your conversation → 📤 dispatched to office-pc → ⚙️ runs on that machine → 📥 result returns to your conversation
 
-Made for people with 2–10 machines (Windows or Linux) — say, the laptop you use every day plus a faster desktop or a home server.
+Made for people with 2–10 machines (Windows, Linux or macOS) — say, the laptop you use every day plus a faster desktop or a home server.
 
 ## What it does
 
@@ -38,7 +38,7 @@ Made for people with 2–10 machines (Windows or Linux) — say, the laptop you 
 
 ## Before you start
 
-- ✅ DSH 0.2.2-rc.5 or newer on every machine.
+- ✅ DSH 0.3.0-rc.2 or newer (0.3 prerelease) on every machine.
 - ✅ The machines can reach each other: on the same LAN, on the same VPN, or all with public IPv6 addresses. If you want to connect a home computer to a cloud server, read [Cross-network setup](#cross-network-setup-home-computer--cloud-server) first.
 - ✅ Each machine's firewall lets the other machines reach Orca Pod's port (TCP 11811 by default).
 
@@ -75,7 +75,7 @@ An **Orca Pod** button appears at the bottom of the sidebar.
 ### The first machine: create the network
 
 1. Click **Orca Pod** at the bottom of the sidebar. The first launch shows the setup wizard.
-2. Enter a **workgroup id**, e.g. `home-lab`. This is the name of the network; lowercase letters, digits and hyphens only.
+2. Enter a **workgroup id**, e.g. `home-lab`. This is the name of the network: 2–32 characters, starting with a lowercase letter or digit, using only lowercase letters, digits and hyphens.
 3. Enter a **workgroup password**. Every machine in the mesh must use the same one, and it cannot be empty.
 4. The **listen address** defaults to `127.0.0.1`, which only this machine can reach. To let other machines connect, choose this machine's LAN address, or `::` to listen on all interfaces. Normally leave the port at 11811.
 5. Click **Start**.
@@ -179,7 +179,7 @@ Things to know:
 ## Security notes
 
 - 🔐 **Encrypted traffic, password-gated membership**: all machine-to-machine traffic is HTTPS-encrypted, so the networks in between see neither task content nor files. But anyone who can reach the port can try to join, so the more exposed the port, the stronger the password must be. For connections across networks, prefer a VPN; if you use public IPv6, set the password and permission ceiling as described in [Cross-network setup](#cross-network-setup-home-computer--cloud-server).
-- 🔑 **The workgroup password is the membership credential**: any machine that knows it can join your network and dispatch tasks to your machines. Treat it like any other important password. It is stored in DeepSeek Harness's credential store, not written into a plain file.
+- 🔑 **The workgroup password is the membership credential**: any machine that knows it can join your network and dispatch tasks to your machines. Treat it like any other important password. It is stored in DeepSeek Harness's credential store, not written into a plain file; when upgrading from an older version, if `orca-pod/ui-config.json` still exists it may contain a plaintext password written by that version — delete it and change the workgroup password.
 - 🧱 **Set a local permission ceiling on machines others may use**: tasks from other machines run on your machine, and their permissions are approved by the dispatching side. With a ceiling in place, no matter what the origin approves, a task on this machine never exceeds it.
 
 ## FAQ

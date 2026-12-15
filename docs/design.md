@@ -1,7 +1,7 @@
 # Orca Pod 设计
 
 > Status: 当前设计，与代码一致
-> Scope: 2–10 台安装了 DSH 的机器（Windows/Linux），对等派发任务与结果回报
+> Scope: 2–10 台安装了 DSH 的机器（Windows/Linux/macOS），对等派发任务与结果回报
 
 ## 1. 定位
 
@@ -17,7 +17,7 @@
 6. 节点上下线可观测；掉线后不再向它派新任务。
 7. 跨 workgroup 隔离。
 8. 执行器是本机实现细节（默认 ACP；测试用脚本执行器），不改变集群协议。
-9. 跨 Windows/Linux，不依赖某台机器的路径或 DSH profile。
+9. 跨 Windows/Linux/macOS，不依赖某台机器的路径或 DSH profile。
 10. 节点自述 OS/CPU/内存/Node 版本/可用模型与忙闲。
 11. 同一 workgroup 的任务共享持久工作区，后续任务能接着现场的上下文干。
 
@@ -59,7 +59,7 @@
 k = scrypt(password, salt = "orca-pod\0" + workgroup_id, N = 2^15, r = 8, p = 1, len = 32)
 ```
 
-- 机密只在 DSH 凭据库：密码引用 `ORCA_POD_PASSWORD`（没有时回落启动环境变量与 `.env`）；节点私钥是上面的记录。`<data_root>`（`$DSH_HOME/orca-pod`）里没有机密，只有 `settings.json`、SQLite、工作区与 `state/`。面板永不返回密码。
+- 机密只在 DSH 凭据库：密码引用 `ORCA_POD_PASSWORD`（没有时回落启动环境变量与 `.env`）；节点私钥是上面的记录。`<data_root>`（`$DSH_HOME/orca-pod`）里没有机密，只有 `settings.json`、SQLite、工作区与 `state/`（旧版本遗留的 `ui-config.json` 当前不读不写、不自动删除）。面板永不返回密码。
 - 换密码 = 重建组：改过的节点用新密码重启，旧成员在**下一个请求**的 workgroup 证明上被拒（`401 bad_proof`），双方互相丢弃；没有双密码过渡，也没有集中踢人。**密码就是成员资格**。
 
 ### 2.3 自述记录（SelfRecord）

@@ -14,11 +14,11 @@ Orca Pod 是 DeepSeek Harness 的一个插件：把 2–10 台装了 DSH 的机�
 ## 快速开始
 
 1. 在每台机器上安装（跑节点的 profile 与执行任务的 `acp` profile 都要装）：
-   - 桌面版：在「设置 → 插件」里安装 `dsh-plugin-orca-pod`（桌面 profile 由应用管理，命令行无权写入）。
+   - 桌面版：在「设置 → 插件」里安装 `dsh-plugin-orca-pod`，也可以运行 `dsh plugin --profile desktop add dsh-plugin-orca-pod`。
    - 其它 profile（`web`/`headless`/`acp`）：`dsh plugin --profile <name> add dsh-plugin-orca-pod`。
 
-2. 打开 DSH 的「设置 → Orca Pod」：填 workgroup（小写字母/数字/连字符）、密码（≥12 字符）、监听地址与端口（默认 `127.0.0.1:11811`）。
-3. 在一台上点「连接节点」，填另一台的 `host:port` 与同一个密码；两边面板出现彼此后，mesh 会自己补全。
+2. 打开 DSH 的「设置 → Orca Pod」：填 workgroup（2–32 个字符，以小写字母或数字开头，只能用小写字母、数字和连字符）、密码（必填，建议 ≥12 字符）、监听地址与端口（默认 `127.0.0.1:11811`）。
+3. 在已经配好同一工作组和密码的一台机器上打开面板的「加入 mesh」，填另一台的 `host:port`（端口不是 11811 时一并填写）；两边面板出现彼此后，mesh 会自己补全。
 4. 发任务：在会话里让 agent 调 `orca_pod` 的 `send`（目标写节点 id 或唯一显示名），或直接用面板。
 
 密码在组外手工传递（密码 = 成员资格）；一台机器只跑一个节点，端口就是互斥锁。

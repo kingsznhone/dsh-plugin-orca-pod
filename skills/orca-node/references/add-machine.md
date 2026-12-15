@@ -5,9 +5,8 @@ no separate installer or service.
 
 1. On the new machine, install DeepSeek Harness, then install this plugin in the
    profiles that machine uses:
-   - **Desktop app**: install `dsh-plugin-orca-pod` from Settings → Plugins. The
-     app owns the desktop profile; `dsh plugin --profile desktop add` cannot
-     write it.
+   - **Desktop app**: install `dsh-plugin-orca-pod` from Settings → Plugins, or
+     run `dsh plugin --profile desktop add dsh-plugin-orca-pod`.
    - **Other profiles** (`web`, `headless`, `acp`):
      `dsh plugin --profile <name> add dsh-plugin-orca-pod`.
 

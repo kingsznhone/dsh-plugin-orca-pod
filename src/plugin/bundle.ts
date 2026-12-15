@@ -39,7 +39,8 @@ import { IN_TASK_ENV } from "../executor/acp/executor.ts";
  *
  * Cordis validates it with the schema's Standard Schema interface before `apply`
  * runs. Keys it does not know are dropped, so an older profile patch that still
- * carries node settings loads; the panel asks for them again.
+ * carries node settings (port, peers, ...) loads; those settings come from the
+ * machine-wide `<data_root>/settings.json`.
  */
 export const Config = z.preprocess(
   (input) => input ?? {},

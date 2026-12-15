@@ -2,7 +2,9 @@
 
 /* ---- Frames ---- */
 
-.dialog {
+/* DSH 0.3 loads its Modal CSS after this plugin's styles; repeat the class so
+   the panel width wins over Modal's default 380px at equal specificity. */
+.dialog.dialog {
   width: min(760px, 100%);
   height: min(860px, 100%);
 }

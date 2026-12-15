@@ -1,6 +1,6 @@
 # Orca Pod 实现
 
-> Status: 与 `src/` 一致（2026-11-21）。设计、取舍与未决项见 [design.md](design.md)。
+> Status: 与 `src/` 一致（2026-12-16）。设计、取舍与未决项见 [design.md](design.md)。
 
 ## 1. 形态
 
@@ -13,9 +13,9 @@ src/
 ├─ mesh/                    peer 表、hello、心跳、目录合并、出站客户端、TLS 路由、端点筛查、计时参数
 ├─ executor/                LocalExecutor 接口、ACP 子进程与 session/permission 适配、模型目录、模型选择
 ├─ task/                    任务视图与状态机、任务书、派发日志、回报与唤醒、配额、工作区、文件登记、wire 形状
-├─ api/                     Fastify 网关、路由与准入、A2A、blob 下载、hello、入站校验、/orca-api 同源桥
+├─ api/                     Fastify 网关、路由与准入、A2A、blob 下载、hello、入站校验
 ├─ node/                    Orca（单节点总装）、设置文件读写
-├─ plugin/                  DSH 侧：bundle（组合根）、pod（生命周期）、tools、tracker、panel 路由、skill、catalog、stores
+├─ plugin/                  DSH 侧：bundle（组合根）、pod（生命周期）、tools、tracker、panel 路由（/orca-api 同源桥）、skill、catalog、stores
 └─ client/                  面板 React 代码与浏览器 store（不 import 任何 Node 模块）
 ```
 
@@ -30,7 +30,7 @@ src/
 3. 注册 `ctx.effect` dispose：停节点、关 tracker、摘路由；`agent/inbox`、`agent/claimed` 监听器在会话关闭时重置唤醒预算。
 4. 监听 `credentials/reference-updated`、`credentials/record-updated`：外部换身份或密码时排队重启一次节点。
 5. `tools.register` 只在已配置时注册 `orca_pod`；未配置时工具不存在（不是返回错误）。
-6. `PanelRoutes` 需 `webServer` 与 `connection`；`skills` 注册 `orca-node`（配置项 `skill_injection` 默认开，任务会话 `ORCA_POD_IN_TASK=1` 时跳过）。
+6. `PanelRoutes` 需 `webServer`、`connection` 与嵌套的 `connection.authentication`（Cordis 0.3 下 `connection.admit` 会读取认证服务，未声明依赖会抛错）；`skills` 注册 `orca-node`（配置项 `skill_injection` 默认开，任务会话 `ORCA_POD_IN_TASK=1` 时跳过）。
 7. `settings.configure({ auto: false })`：面板保存才生效，不在输入时热应用。
 8. `pod.start()` 快速返回，不阻塞 apply。
 
@@ -49,26 +49,27 @@ unconfigured ──configure──► starting ──► running
 
 设置文件是 `<data_root>/settings.json`，`writeFileAtomic` + 0600；密码不落在文件里（凭据库），节点私钥也不在文件里。设置只被 `Pod` 与面板读。
 
+旧版本可能遗留的 `<data_root>/ui-config.json` 当前不读不写，也不会自动删除；升级后应手动清理（见 README 安全须知）。
+
 ## 3. 控制面（/orca-api）
 
-`PanelRoutes` 把路由挂到 DSH web server，同源桥的后端就是 `Orca` 内存状态。准入在 DSH 侧完成（Host/Origin + 浏览器会话 cookie → `connection.admit`），插件再加 owner 校验与 `X-Orca-Pod` 头；非 GET 且 `Content-Type` 不含 `application/json` 的请求拒绝。
+`PanelRoutes` 把路由挂到 DSH web server，同源桥的后端就是 `Orca` 内存状态。路由注册在 `ctx.inject(['webServer', 'connection', 'connection.authentication'])` 下；准入在 DSH 侧完成（Host/Origin + 浏览器会话 cookie → `connection.admit`），插件再加 owner 校验与 `X-Orca-Pod` 头；非 GET 且 `Content-Type` 不含 `application/json` 的请求拒绝。
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
-| GET | `/orca-api/state` | 自己、成员、待审批、最近任务、工作区用量；面板一次轮询拿全 |
-| GET | `/orca-api/tasks` | 任务列表（可带 `state`/`limit`） |
-| GET | `/orca-api/tasks/{task_id}` | 单任务详情 |
-| GET | `/orca-api/blobs/{blob_id}` | 面板下载本机 blob |
-| POST | `/orca-api/config` | 改端口/监听/上限/模型与推理强度等可热改项 |
-| POST | `/orca-api/connect` | 用 host:port（或 URL）+ 密码加入/联系一个 peer |
-| POST | `/orca-api/approve` | 批准挂起的权限请求（`request_id`） |
-| POST | `/orca-api/deny` | 拒绝权限请求 |
-| POST | `/orca-api/cancel` | 取消任务 |
+| GET | `/orca-api/state` | 自己、配置、成员、待审批、最近任务与工作区根目录；面板一次轮询拿全 |
+| GET | `/orca-api/task?peer=&task=` | 单任务详情（`{ task, origin, dispatch }`）；两个查询参数都必填 |
+| GET | `/orca-api/tasks` | 本节点运行或派发的最近 10 条任务；更早的任务由 agent 查询 |
+| POST | `/orca-api/config` | 修改工作组、密码、网络、上限、模型与权限等配置并重启本机节点 |
+| POST | `/orca-api/connect` | 用 `{ peer }` 加入/联系一个 peer（host:port、URL、节点 id 或显示名） |
+| POST | `/orca-api/approve` | 用 `{ peer, task_id }` 批准挂起的权限请求 |
+| POST | `/orca-api/deny` | 用 `{ peer, task_id, reason? }` 拒绝权限请求 |
+| POST | `/orca-api/cancel` | 用 `{ peer, task_id }` 取消任务 |
 | POST | `/orca-api/reset` | 完全重置（停节点、清设置、删身份记录与状态） |
 
-错误统一为 `{ code, message }`，HTTP 状态来自 `core/errors` 的 code 表；面板请求体 64 KiB 上限。审批与取消都直接调 `Orca` 方法，不经过模型、不写聊天历史。
+错误统一为 `{ error: string }`：401 `unauthorized`，403 `forbidden`/`cross_origin`/`json_required`，404 `not_found`，参数与领域错误由 400 返回 `errorMessage(error)`；面板请求体 64 KiB 上限。审批与取消都直接调 `Tracker` 或 `Orca` 方法，不经过模型、不写聊天历史。
 
-`Orca` 是唯一把 mesh、执行器、tracker、SSE 无关的轮询状态拼起来的地方：面板只读它，`orca_pod` 工具只调它。
+`Orca` 是唯一把 mesh、执行器、tracker 与面板轮询状态拼起来的地方：面板只读它，`orca_pod` 工具只调它。
 
 ## 4. 客户端 bundle 与面板
 
@@ -106,12 +107,12 @@ Vitest（`vitest.config.ts`），按模块一份 `*.test.ts`：
 ## 6. 构建、打包与依赖
 
 - `npm run build`：`tsc -p tsconfig.build.json` 出 `lib/`（JS + `.d.ts` + sourcemap），`rolldown -c` 出 `lib/client.js`；`prepare` = `npm run build`，npm publish/`npm pack` 时自动跑。`npm run watch:client` 只重建客户端 bundle。
-- `files`：`lib`、`cordis.patch.yml`、`locale`、`icon.png`、`icon-full.webp`、`skills`、`README.md`、`LICENSE`。`npm pack` 约 240 个文件、660 kB 级。
+- `files`：`lib`、`cordis.patch.yml`、`locale`、`icon.png`、`icon-full.webp`、`skills`、`README.md`、`LICENSE`。`npm pack` 约 241 个文件、795 kB 级。
 - 依赖三类：
   - `dependencies`：7 个独立第三方包（`@agentclientprotocol/sdk`、`bs58`、`cross-spawn`、`fastify`、`ulid`、`undici`、`zod`），随包安装。
-  - `peerDependencies`：18 个 `@deepseek-ai/dsh-*`（全部 `^0.2.2-rc.5`，`peerDependenciesMeta` 全 optional），由宿主提供同一实例、不随包发布；`devDependencies` 留一份供本地构建与类型检查。
-  - `engines`：`node >=24`、`dsh >=0.2.2-rc.5 <0.3.0`；不满足时 DSH 拒绝安装/启动。
-- 许可证 GPL-3.0-only；bundle 补丁在 `cordis.patch.yml`，行 `id/name` 都是 `dsh-plugin-orca-pod`，配置只有 `port`、`peers`、`skill_injection`。
+  - `peerDependencies`：18 个 `@deepseek-ai/dsh-*`（全部 `^0.3.0-rc.2`，`peerDependenciesMeta` 全 optional），由宿主提供同一实例、不随包发布；`devDependencies` 留一份供本地构建与类型检查。
+  - `engines`：`node >=24`、`dsh >=0.3.0-rc.2 <0.3.0`；不满足时 DSH 拒绝安装/启动。
+- 许可证 GPL-3.0-only；bundle 补丁在 `cordis.patch.yml`，行 `id/name` 都是 `dsh-plugin-orca-pod`，配置只有 `skill_injection`（默认 `true`）；节点设置来自机器级 `settings.json`，凭据来自 DSH 凭据库。
 - 客户端与服务端同包：`dsh.client` 声明 `platform: "web"`、`immediately: true`；`exports` 暴露 `.`、`./client`、`./cordis.patch.yml`、`./locale/*.json`、`./icon`、`./package.json`。
 
 ## 7. 阅读顺序

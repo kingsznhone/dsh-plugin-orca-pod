@@ -368,8 +368,9 @@ describe("plugin apply", () => {
     // Neither catalog service waits on anything else, so one missing service never hides the other.
     const catalog = ["llm", "agentDefaultModel"];
     expect(fences.some((names) => names.length > 1 && names.some((name) => catalog.includes(name)))).toBe(false);
-    // The panel route is the one scope that needs two services: the route and the admission it gates on.
-    expect(fences).toContainEqual(["webServer", "connection"]);
+    // The panel route needs the web server, the connection route, and the nested
+    // authentication service that `connection.admit()` reads.
+    expect(fences).toContainEqual(["webServer", "connection", "connection.authentication"]);
     for (const dispose of host.disposers) await dispose();
   });
 

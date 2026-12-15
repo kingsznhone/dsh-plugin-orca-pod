@@ -109,6 +109,17 @@ describe("client bundle", () => {
       expect(classes.length).toBeGreaterThan(0);
       for (const name of classes) expect(name.startsWith(`.dsh-plugin-orca-pod-${file}_`), name).toBe(true);
     }
+    // DSH 0.3 loads its Modal CSS after plugin CSS, so dialog widths need specificity above Modal's `.dialog`.
+    const sheets = new Map(tags.map((tag) => [tag.dataset.pluginCss, tag.textContent]));
+    expect(sheets.get("dsh-plugin-orca-pod/ui.module.css")).toContain(
+      ".dsh-plugin-orca-pod-ui_dialog.dsh-plugin-orca-pod-ui_dialog{width:min(640px,100%)",
+    );
+    expect(sheets.get("dsh-plugin-orca-pod/ui.module.css")).toContain(
+      ".dsh-plugin-orca-pod-ui_dialogWide.dsh-plugin-orca-pod-ui_dialogWide{width:min(1000px,100%)",
+    );
+    expect(sheets.get("dsh-plugin-orca-pod/panel.module.css")).toContain(
+      ".dsh-plugin-orca-pod-panel_dialog.dsh-plugin-orca-pod-panel_dialog{width:min(760px,100%)",
+    );
   });
 });
 

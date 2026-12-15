@@ -21,5 +21,4 @@
     - id: dsh-plugin-orca-pod
       name: "dsh-plugin-orca-pod"
       config:
-        port: 11811
-        peers: []
+        skill_injection: true

@@ -102,12 +102,17 @@ export class PanelRoutes {
   /**
    * Register the panel route on the host web server.
    *
-   * Registration is fenced behind `inject(['webServer', 'connection'])`, so a host
+   * Registration is fenced behind
+   * `inject(['webServer', 'connection', 'connection.authentication'])`, so a host
    * without a web UI (ACP, headless) leaves the plugin without a panel instead of
-   * failing startup; the browser admission comes with the web composition.
+   * failing startup; the browser admission and its authentication service come
+   * with the web composition.
    */
   register(ctx: Pick<Context, "inject">): void {
-    ctx.inject(["webServer", "connection"], (scope) => {
+    // `connection.admit` reads the nested `connection.authentication` service
+    // through the caller's Cordis scope; Cordis 0.3 requires that dependency
+    // to be declared here or the access throws before our own error handling.
+    ctx.inject(["webServer", "connection", "connection.authentication"], (scope) => {
       const route: WebRoute = {
         kind: "prefix",
         path: POD_API_PREFIX,
