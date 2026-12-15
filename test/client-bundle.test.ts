@@ -120,6 +120,12 @@ describe("client bundle", () => {
     expect(sheets.get("dsh-plugin-orca-pod/panel.module.css")).toContain(
       ".dsh-plugin-orca-pod-panel_dialog.dsh-plugin-orca-pod-panel_dialog{width:min(760px,100%)",
     );
+    const approvals = sheets.get("dsh-plugin-orca-pod/approvals.module.css");
+    expect(approvals).toContain(".dsh-plugin-orca-pod-approvals_allow.dsh-plugin-orca-pod-approvals_allow{");
+    expect(approvals).toContain("--dsh-hairline-width:1.5px");
+    expect(approvals).toContain("--dsh-button-outline-color:var(--dsw-alias-state-success-primary)");
+    expect(approvals).toContain("--dsh-button-outline-color:var(--dsw-alias-state-error-primary)");
+    expect(approvals).toContain("min-width:76px");
   });
 });
 

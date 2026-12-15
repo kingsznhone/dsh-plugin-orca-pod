@@ -10,11 +10,14 @@ import { wg } from "./fixtures/ids.ts";
 
 const TIMINGS = {
   intervalMs: 30,
-  suspectAfterMs: 200,
-  offlineAfterMs: 400,
+  // This test is about lazy discovery, not failure detection; keep the online
+  // window wide enough that a CPU-starved full-suite run does not expire a
+  // peer between the two probes below.
+  suspectAfterMs: 5_000,
+  offlineAfterMs: 10_000,
   recoverProbeMs: 100,
   maxRecoverProbeMs: 200,
-  recordTtlMs: 5_000,
+  recordTtlMs: 60_000,
   tombstoneMs: 1_000,
 };
 

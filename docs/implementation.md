@@ -61,7 +61,7 @@ unconfigured ──configure──► starting ──► running
 | GET | `/orca-api/task?peer=&task=` | 单任务详情（`{ task, origin, dispatch }`）；两个查询参数都必填 |
 | GET | `/orca-api/tasks` | 本节点运行或派发的最近 10 条任务；更早的任务由 agent 查询 |
 | POST | `/orca-api/config` | 修改工作组、密码、网络、上限、模型与权限等配置并重启本机节点 |
-| POST | `/orca-api/connect` | 用 `{ peer }` 加入/联系一个 peer（host:port、URL、节点 id 或显示名） |
+| POST | `/orca-api/connect` | 用 `{ peer }` 联系一个 peer（`host`、`host:port` 或 https URL），并持久化到 `settings.peers` |
 | POST | `/orca-api/approve` | 用 `{ peer, task_id }` 批准挂起的权限请求 |
 | POST | `/orca-api/deny` | 用 `{ peer, task_id, reason? }` 拒绝权限请求 |
 | POST | `/orca-api/cancel` | 用 `{ peer, task_id }` 取消任务 |

@@ -22,7 +22,8 @@ leave this machine.
 | `fetch` | `ref`, `output` | saves a file any member published, checked against its hash |
 | `connect` | `peer` | joins a peer into the mesh |
 
-`peer` is a host or `host:port`, a node's display name, or its node id.
+For `send`, `status`, `cancel` and `tasks`, `peer` is a host or `host:port`, a
+node's display name, or its node id; `connect` takes a host, `host:port` or URL.
 `send` does not wait: when the task ends you are told in a follow-up message.
 
 ## Models

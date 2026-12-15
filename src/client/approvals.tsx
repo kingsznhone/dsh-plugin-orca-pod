@@ -35,13 +35,19 @@ function PromptCard({ approval, background, busy }: { approval: PodApproval; bac
         <div className={css.meta}>{upgradeText(approval)}</div>
       </div>
       <div className={css.actions}>
-        <Button variant={"primary"} size={"sm"} disabled={busy} onClick={() => answer("approve", approval)}>
+        <Button
+          variant={"outline"}
+          size={"md"}
+          className={css.allow}
+          disabled={busy}
+          onClick={() => answer("approve", approval)}
+        >
           {t("apAllow")}
         </Button>
         <Button
           variant={"outline"}
-          size={"sm"}
-          className={ui.danger}
+          size={"md"}
+          className={css.deny}
           disabled={busy}
           onClick={() => answer("deny", approval)}
         >
@@ -114,13 +120,19 @@ export function ApprovalList({ approvals, busy }: { approvals: PodApproval[]; bu
             <div className={css.meta}>{upgradeText(approval)}</div>
           </div>
           <div className={css.itemActions}>
-            <Button variant={"primary"} size={"sm"} disabled={busy} onClick={() => answer("approve", approval)}>
+            <Button
+              variant={"outline"}
+              size={"md"}
+              className={css.allow}
+              disabled={busy}
+              onClick={() => answer("approve", approval)}
+            >
               {t("approve")}
             </Button>
             <Button
               variant={"outline"}
-              size={"sm"}
-              className={ui.danger}
+              size={"md"}
+              className={css.deny}
               disabled={busy}
               onClick={() => answer("deny", approval)}
             >

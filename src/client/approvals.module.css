@@ -99,6 +99,36 @@
   margin-top: 6px;
 }
 
+/* DSH 0.3 loads primitive CSS after this plugin's styles; repeat the class so
+   the approval actions keep their visible 1.5px edge, larger hit area and the
+   allow action keeps its light background. */
+.allow.allow,
+.deny.deny {
+  --dsh-hairline-width: 1.5px;
+  min-width: 76px;
+  padding: 0 16px;
+  font-weight: 500;
+}
+
+.allow.allow {
+  background: var(--dsw-alias-bg-layer-1);
+  --dsh-button-outline-color: var(--dsw-alias-state-success-primary);
+  --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, transparent);
+}
+
+.deny.deny {
+  --dsh-button-outline-color: var(--dsw-alias-state-error-primary);
+  --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+}
+
+@media (forced-colors: active) {
+  .allow.allow,
+  .deny.deny {
+    border-width: 1.5px;
+    border-color: ButtonText;
+  }
+}
+
 .spacer {
   flex: 1;
 }
