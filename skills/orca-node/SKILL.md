@@ -22,8 +22,9 @@ leave this machine.
 | `fetch` | `ref`, `output` | saves a file any member published, checked against its hash |
 | `connect` | `peer` | joins a peer into the mesh |
 
-For `send`, `status`, `cancel` and `tasks`, `peer` is a host or `host:port`, a
-node's display name, or its node id; `connect` takes a host, `host:port` or URL.
+For `send`, `status`, `cancel` and `tasks`, `peer` is a node id, a unique display
+name, or one of that node's advertised addresses; use `connect` first to add a
+new host or `host:port`. `connect` takes a host, `host:port` or URL.
 `send` does not wait: when the task ends you are told in a follow-up message.
 
 ## Models
@@ -73,9 +74,12 @@ Files are not part of a task. They are published on a node and named
 - **Take files back**: the task's agent publishes what it hands back and names
   the files in its result. Save one with `method: "fetch"` and `ref` set to that
   name; the session's sandbox must allow writing to `output`.
-- **Taking files back needs a writable task**: dispatch it with
-  `permission_mode: "workspace-write"`; a `read-only` child cannot save a fetched
-  file.
+- **Taking files back needs a writable session**: the session calling `fetch`
+  must allow writing to `output`. The task's dispatched `permission_mode` does
+  not configure the origin session or the ACP child's own session sandbox
+  (design §6.4); with the default `acp` profile the child is `workspace-write`,
+  while a child launched with `DSH_PERMISSION_MODE=read-only` cannot save fetched
+  files.
 - A published file stays downloadable for 7 days unless `ttl_s` says otherwise
   (`0`: never expires); then its node deletes it.
 
@@ -89,10 +93,10 @@ Files are not part of a task. They are published on a node and named
 - A task that cannot continue ends as completed with a final report starting
   `BLOCKED: <reason>`, listing what it finished and what the origin should
   provide or rerun. Read it and decide the next step; do not resend blindly.
-- Every machine loads this plugin in **two** profiles: its host profile (the
-  running node) and `acp` (task children; `dsh --profile acp`). A machine
-  missing the `acp` copy still runs tasks, but its task agents cannot use
-  `orca_pod` to exchange files.
+- Every machine loads this plugin in its host profile (`desktop`, `web` or
+  `headless`, whichever runs the node) and in `acp` (task children;
+  `dsh --profile acp`). A machine missing the `acp` copy still runs tasks, but
+  its task agents cannot use `orca_pod` to exchange files.
 - Address peers by node id when display names may collide; the id is stable, a
   display name is not.
 - Do not "repair" the node credential: deleting it creates a new `orca_node_id`,

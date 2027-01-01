@@ -365,7 +365,7 @@ export class PodTool {
       if (error instanceof PodError) {
         throw new PodError(error.code, `orca_pod [${error.code}]: ${error.message}`, error.status);
       }
-      throw new Error(`orca_pod: ${errorMessage(error)}`);
+      throw new Error(`orca_pod: ${errorMessage(error)}`, { cause: error });
     }
   }
 
@@ -504,17 +504,19 @@ export class PodTool {
               state: call.state,
               origin: peerId,
             })
-            .map((view) => ({
-              task_id: view.id,
-              scope: "local",
-              peer: orca.mesh.self.id,
-              state: view.status.state,
-              updated_at: view.status.timestamp,
-              ...(view.metadata?.pod?.origin_orca_node === undefined
-                ? {}
-                : { origin: view.metadata.pod.origin_orca_node }),
-              ...(view.status.reason === undefined ? {} : { reason: view.status.reason }),
-            }));
+            .map((view): TaskSummary => {
+              const row: TaskSummary = {
+                task_id: view.id,
+                scope: "local",
+                peer: orca.mesh.self.id,
+                state: view.status.state,
+                updated_at: view.status.timestamp,
+              };
+              const origin = view.metadata?.pod?.origin_orca_node;
+              if (origin !== undefined) row.origin = origin;
+              if (view.status.reason !== undefined) row.reason = view.status.reason;
+              return row;
+            });
 
     const localIds = new Set(local.map((row) => row.task_id));
     const dispatched: TaskSummary[] =
@@ -528,14 +530,17 @@ export class PodTool {
               node: peerId,
             })
             .filter((entry) => !localIds.has(entry.task_id))
-            .map((entry) => ({
-              task_id: entry.task_id,
-              scope: "dispatched",
-              peer: entry.node,
-              state: entry.state,
-              updated_at: entry.updated_at,
-              ...(entry.last_error === undefined ? {} : { reason: entry.last_error }),
-            }));
+            .map((entry): TaskSummary => {
+              const row: TaskSummary = {
+                task_id: entry.task_id,
+                scope: "dispatched",
+                peer: entry.node,
+                state: entry.state,
+                updated_at: entry.updated_at,
+              };
+              if (entry.last_error !== undefined) row.reason = entry.last_error;
+              return row;
+            });
 
     const merged =
       scope === "all"
@@ -633,13 +638,13 @@ export class PodTool {
   private static orca(pod: Pod, signal: AbortSignal): Promise<Orca> {
     if (signal.aborted) return Promise.reject(abortError("cancelled by the caller"));
     const wait = pod.orca();
-    return new Promise<Orca>((resolve, reject) => {
+    return new Promise<Orca>((succeed, reject) => {
       const onAbort = (): void => reject(abortError("cancelled by the caller"));
       signal.addEventListener("abort", onAbort, { once: true });
       wait.then(
         (value) => {
           signal.removeEventListener("abort", onAbort);
-          resolve(value);
+          succeed(value);
         },
         (error) => {
           signal.removeEventListener("abort", onAbort);

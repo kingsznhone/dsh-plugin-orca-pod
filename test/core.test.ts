@@ -116,7 +116,7 @@ describe("ModelCatalog", () => {
     catalog.changes.subscribe(() => {
       changes += 1;
     });
-    catalog.update([offer("a"), offer("b"), offer("a")], model("b"), ReasoningEffortId("low"));
+    catalog.update([offer("a"), offer("b"), offer("a")], model("b", "low"));
     expect(catalog.offers().map((entry) => entry.id)).toEqual(["a", "b"]);
     expect(catalog.defaults()).toEqual({ model: model("b", "low"), reasoningEffort: "low" });
     expect(changes).toBe(1);

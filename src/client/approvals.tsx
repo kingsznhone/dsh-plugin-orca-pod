@@ -14,14 +14,14 @@ import ui from "./ui.module.css";
 const upgradeText = (approval: PodApproval): string =>
   t("apUpgrade").replace("{to}", approval.requested_mode).replace("{from}", approval.current_mode);
 
-export const answer = (kind: "approve" | "deny", approval: PodApproval) =>
+const answer = (kind: "approve" | "deny", approval: PodApproval) =>
   store.act(kind, { peer: approval.peer, task_id: approval.task_id });
 
 /** One waiting permission request as a card; the dock and the popup share it. */
 function PromptCard({ approval, background, busy }: { approval: PodApproval; background?: boolean; busy: boolean }) {
   const title = background ? t("apBackground") : t("apTitleTask").replace("{task}", short(approval.task_id));
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a card, not a form; <fieldset> would bring form semantics and borders.
+    // A card, not a form; <fieldset> would bring form semantics and borders.
     <div role={"group"} aria-label={title} className={`${css.card} ${background ? css.popup : css.dock}`}>
       <div className={css.title}>
         <StateDot state={"warning"} />
@@ -36,7 +36,7 @@ function PromptCard({ approval, background, busy }: { approval: PodApproval; bac
       </div>
       <div className={css.actions}>
         <Button
-          variant={"outline"}
+          variant={"primary"}
           size={"md"}
           className={css.allow}
           disabled={busy}
@@ -45,7 +45,7 @@ function PromptCard({ approval, background, busy }: { approval: PodApproval; bac
           {t("apAllow")}
         </Button>
         <Button
-          variant={"outline"}
+          variant={"primary"}
           size={"md"}
           className={css.deny}
           disabled={busy}
@@ -121,7 +121,7 @@ export function ApprovalList({ approvals, busy }: { approvals: PodApproval[]; bu
           </div>
           <div className={css.itemActions}>
             <Button
-              variant={"outline"}
+              variant={"primary"}
               size={"md"}
               className={css.allow}
               disabled={busy}
@@ -130,7 +130,7 @@ export function ApprovalList({ approvals, busy }: { approvals: PodApproval[]; bu
               {t("approve")}
             </Button>
             <Button
-              variant={"outline"}
+              variant={"primary"}
               size={"md"}
               className={css.deny}
               disabled={busy}

@@ -32,13 +32,13 @@ Made for people with 2–10 machines (Windows, Linux or macOS) — say, the lapt
 - 🕸️ **Your machines, one mesh**: every machine can see every other one. A new machine only has to reach any single machine already in the mesh; the rest will discover it within moments.
 - 📤 **Hand a task to another machine**: just say so in the conversation, e.g. "have office-pc run this repo's tests". The task runs there, under that machine's own DSH. You don't have to stand by: when it finishes, the result appears in the conversation where you dispatched it.
 - 📁 **Move files between machines**: when a task needs a file, the agent publishes it and the other side fetches it; files the task produces come back the same way.
-- 🛡️ **You stay in control of permissions**: a task inherits the permissions of the conversation that started it. If it needs more, an approval card appears, and the task continues only after you click **Allow upgrade**.
+- 🛡️ **You stay in control of permissions**: a task inherits the permissions of the conversation that started it. If it needs more, an approval card appears, and the task continues only after you click **Allow**.
 - 🔒 **Everything is encrypted**: all machine-to-machine traffic is HTTPS, with no certificates to apply for or configure. Each machine mints its certificate from its own identity key, and every connection verifies that the peer really is that machine — someone in the middle can neither read the traffic nor impersonate a machine.
 - 🚦 **Status at a glance**: a diamond-shaped status light sits at the bottom of the sidebar (see [Status light](#status-light)). Open the panel to see online machines, tasks in flight and pending approvals. A sound plays when an approval arrives or a task completes or fails.
 
 ## Before you start
 
-- ✅ DSH 0.3.0-rc.2 or newer (0.3 prerelease) on every machine.
+- ✅ DSH 0.4.0-rc.2 up to, but not including, 0.5.0 (0.4 prerelease), plus Node.js 24 or newer on every machine.
 - ✅ The machines can reach each other: on the same LAN, on the same VPN, or all with public IPv6 addresses. If you want to connect a home computer to a cloud server, read [Cross-network setup](#cross-network-setup-home-computer--cloud-server) first.
 - ✅ Each machine's firewall lets the other machines reach Orca Pod's port (TCP 11811 by default).
 
@@ -48,20 +48,22 @@ Do this once on every machine.
 
 ### 1. Install the plugin
 
-Run these three commands in a terminal; the plugin is downloaded from npm:
+Run these four commands in a terminal; the plugin is downloaded from npm:
 
 ```bash
 dsh plugin --profile desktop add dsh-plugin-orca-pod
 dsh plugin --profile web add dsh-plugin-orca-pod
+dsh plugin --profile headless add dsh-plugin-orca-pod
 dsh plugin --profile acp add dsh-plugin-orca-pod
 ```
 
-Run all three; it doesn't matter whether this machine uses the desktop app or `dsh web`:
+Run all four; it doesn't matter whether this machine uses the desktop app, `dsh web`, or headless mode:
 
 | Profile | Used for |
 | --- | --- |
 | `desktop` | The desktop app |
 | `web` | The web UI (`dsh web`) |
+| `headless` | Headless mode (`dsh --profile headless`) |
 | `acp` | The agents that run tasks on this machine, so they can send and receive files |
 
 However many profiles you install it into, a machine still counts as one machine in the mesh, and there is only one set of settings.
@@ -155,7 +157,7 @@ A few things to know:
 
 A task starts with the permissions of the conversation that dispatched it — read-only, for example. If it needs more while running, you'll see a card asking for more permission, which may appear in the original conversation, in a background popup, or in the panel:
 
-- Click **Allow upgrade**: the task runs with the higher level until it ends, and you won't be asked again for the same kind of operation.
+- Click **Allow**: the task runs with the higher level until it ends, and you won't be asked again for the same kind of operation.
 - Click **Deny**: the task does not get that permission.
 
 Approvals never time out; they wait for you. While one is pending, the sidebar status light turns amber.
@@ -203,7 +205,7 @@ This node receives its heartbeats but cannot connect to it, so traffic only flow
 
 That machine's `acp` profile probably doesn't have the plugin. Run `dsh plugin --profile acp add dsh-plugin-orca-pod` on it.
 
-### "Node is already running in another DeepSeek Harness process"
+### "An Orca node is already running in another DeepSeek Harness process"
 
 Another DeepSeek Harness on this machine is already running the node, and this machine stays online in the mesh as usual. Use Orca Pod from that DeepSeek Harness, or close it and reopen the current one.
 
@@ -211,11 +213,12 @@ Another DeepSeek Harness on this machine is already running the node, and this m
 
 ### Update to the latest version
 
-Run these three commands, then reopen DeepSeek Harness:
+Run these four commands, then reopen DeepSeek Harness:
 
 ```bash
 dsh plugin --profile desktop add dsh-plugin-orca-pod@latest
 dsh plugin --profile web add dsh-plugin-orca-pod@latest
+dsh plugin --profile headless add dsh-plugin-orca-pod@latest
 dsh plugin --profile acp add dsh-plugin-orca-pod@latest
 ```
 
@@ -224,11 +227,12 @@ dsh plugin --profile acp add dsh-plugin-orca-pod@latest
 ### Uninstall
 
 1. If you also want to clear the password and this machine's identity, click **Full reset** in Settings → Danger zone first.
-2. Remove the plugin from all three profiles:
+2. Remove the plugin from all four profiles:
 
    ```bash
    dsh plugin --profile desktop remove dsh-plugin-orca-pod
    dsh plugin --profile web remove dsh-plugin-orca-pod
+   dsh plugin --profile headless remove dsh-plugin-orca-pod
    dsh plugin --profile acp remove dsh-plugin-orca-pod
    ```
 

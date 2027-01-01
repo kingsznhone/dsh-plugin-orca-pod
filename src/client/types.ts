@@ -31,7 +31,7 @@ export type {
 export type { PanelPatch } from "../node/settings.ts";
 export type { ModelSelection } from "@deepseek-ai/dsh-agent";
 export type { ModelOffer } from "../executor/model.ts";
-export type { PeerState, PeerView, RuntimeInfo } from "../mesh/wire.ts";
+export type { PeerState, RuntimeInfo } from "../mesh/wire.ts";
 export type { TaskState } from "../task/wire.ts";
 
 /** One namespace's strings for one language. */
@@ -60,8 +60,8 @@ interface SlotRegistration {
 interface SlotsService {
   /** Run `callback` once the named slot exists (and again when it is replaced). */
   inject(name: string, callback: () => void): unknown;
-  // biome-ignore lint/suspicious/noExplicitAny: each slot passes its own props to the component.
-  register(slot: SlotRegistration, component: ComponentType<any>): () => void;
+  /** Each slot passes its own props to the component. */
+  register<P extends object>(slot: SlotRegistration, component: ComponentType<P>): () => void;
 }
 
 /** The client plugin context this bundle's `apply` receives. */

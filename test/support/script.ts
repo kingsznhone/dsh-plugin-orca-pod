@@ -12,7 +12,7 @@ import type { SandboxMode } from "@deepseek-ai/dsh-sandbox";
 
 import { abortError } from "../../src/core/errors.ts";
 import type { ExecuteInput, ExecutorEvent, LocalExecutor } from "../../src/executor/executor.ts";
-import type { A2AMessage, SubmitTaskInput, TaskMetadata } from "../../src/task/wire.ts";
+import type { A2AMessage } from "../../src/task/wire.ts";
 
 export type Script = {
   /** Suspensions for a permission, each `at_ms` after the start (time spent suspended is not counted). */
@@ -24,18 +24,13 @@ export type Script = {
 const MARK = "SCRIPT ";
 
 /** The task text that carries `script`. */
-export function scriptText(script: Script): string {
+function scriptText(script: Script): string {
   return `${MARK}${JSON.stringify(script)}`;
 }
 
 /** A task message that carries `script`. */
 export function scriptMessage(script: Script): A2AMessage {
   return { role: "user", parts: [{ kind: "text", text: scriptText(script) }] };
-}
-
-/** A task that runs `script`, with whatever metadata the test adds. */
-export function scriptTask(script: Script, metadata?: TaskMetadata): SubmitTaskInput {
-  return { message: scriptMessage(script), ...(metadata === undefined ? {} : { metadata }) };
 }
 
 export class ScriptExecutor implements LocalExecutor {

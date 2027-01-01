@@ -1,0 +1,28 @@
+{
+  "useTabs": false,
+  "tabWidth": 2,
+  "printWidth": 120,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "all",
+  "semi": true,
+  "arrowParens": "always",
+  "bracketSameLine": false,
+  "bracketSpacing": true,
+  "endOfLine": "lf",
+  "ignorePatterns": [
+    "**/node_modules",
+    "**/lib",
+    "**/data",
+    "**/.pod",
+    "**/.dsh",
+    "**/.agents",
+    "**/.tmp",
+    "**/coverage",
+    "**/tmp",
+    "package.json",
+    "package-lock.json",
+    "**/*.md"
+  ]
+}

@@ -1,6 +1,6 @@
 # Orca Pod 设计
 
-> Status: 当前设计，与代码一致
+> Status: 与 `src/` 一致（2027-01-02）
 > Scope: 2–10 台安装了 DSH 的机器（Windows/Linux/macOS），对等派发任务与结果回报
 
 ## 1. 定位
@@ -205,7 +205,6 @@ D（新）                                          A（已在 mesh）
 | 403 | `not_task_origin`、`not_local`、`path_outside_workspace` |
 | 400 | `bad_request`、`unsupported`、`workgroup_mismatch`、`endpoint_refused` |
 | 404 | `task_not_found`、`blob_not_found`、`unknown_orca_node` |
-| 409 | `permission_denied` |
 | 410 | `blob_expired`、`blob_file_missing` |
 | 413 | `body_too_large` |
 | 429 | `orca_node_busy`（带 `retry_after_s: 30`、`holder` 与 `Retry-After`） |
@@ -223,7 +222,7 @@ D（新）                                          A（已在 mesh）
 
 传输是同步 HTTP，任务语义异步：`message/send` 不挂到任务结束，完成靠轮询。`input-required` 是任务状态，不是推送；origin 停轮询后恢复，`tasks/get` 仍能拿到同一份 `permission_request`。
 
-出站只有一个客户端（`src/mesh/peer-client.ts`）：负责签名、截止时间（默认 30s，可调 `request_timeout_ms`）与读取上限（4 MiB），不知道有哪些节点；对端地址由节点对象决定。按节点寻址，不做隐式接触：`peer` 是节点 id、唯一显示名或宣告过的 URL，统一走 `mesh.resolve`；陌生 URL 在本机抛 `unknown_peer`，请求不发出。只有 `sendTask` 新建 origin 派发日志。
+出站只有一个客户端（`src/mesh/peer-client.ts`）：负责签名、截止时间（默认 30s，调用方可传 `timeoutMs` 覆盖）与读取上限（4 MiB），不知道有哪些节点；对端地址由节点对象决定。按节点寻址，不做隐式接触：`peer` 是节点 id、唯一显示名或宣告过的 URL，统一走 `mesh.resolve`；陌生 URL 在本机抛 `unknown_peer`，请求不发出。只有 `sendTask` 新建 origin 派发日志。
 
 ### 3.6 任务状态机
 
@@ -282,7 +281,7 @@ target: 推进状态，每步写 SQLite
 origin: 终态 → 合并成一条 notice 交还发起会话 → 停止轮询
 ```
 
-- **轮询归 Host，不归 agent**：agent 只看到薄工具 `orca_pod`（`send`/`status`/`cancel`/`members`/`connect`；任务进程里只有 `fetch`/`publish`）。**没有等待方法**，也没有 approve/deny 方法。
+- **轮询归 Host，不归 agent**：agent 只看到薄工具 `orca_pod`（`send`/`status`/`cancel`/`tasks`/`members`/`connect`/`fetch`/`publish`，其中 `tasks` 支持分页；任务进程里只有 `fetch`/`publish`）。**没有等待方法**，也没有 approve/deny 方法。
 - tracker：固定 1s、自调度、不重叠；工作集是派发日志里未结束且记着节点的条目。瞬时失败（超时/网络/5xx/节点不在线）按 1s 起翻倍、上限 30s 重试；连续 5 次记 `failed`（`last_error`）并告知 agent「读不到，停止跟踪」。确定性失败（404、节点已不在表、401/403）第一次就记 failed。终态照常通知；`BLOCKED` 开头的 completed 标「completed with a blocker report」。
 - **权限请求不产生聊天 notice**，也不唤醒 agent；tracker 留着等 UI 作答。
 - 与会话无关：轮询只看派发日志，不看宿主开着哪些会话；交付 notice 时才按 `agent_id` 找会话，找不到就不通知（结果留在派发日志与面板）。
@@ -317,8 +316,8 @@ origin: 终态 → 合并成一条 notice 交还发起会话 → 停止轮询
 文件不走 JSON 内联、不在节点间推送：**节点只发布自己机器上的文件，谁需要谁拉**。文件不是任务的一部分：把名字写进任务文本或结论。
 
 - 名字是 `<orca_node_id>/<sha256>`，不含地址。发布方把文件**复制**进 `<data_root>/blobs/<sha256>`（临时文件 + 边写边算哈希 + 改名），`file_blobs` 记映射；登记默认 7 天过期（`ttl_s=0` 永不过期）；同样的字节再登记沿用已有副本，过期时间取较晚。节点启动时清扫一次，之后每小时一次；过期 `410 blob_expired`，副本没了 `410 blob_file_missing`，没登记 `404 blob_not_found`。
-- 获取：`mesh.get(发布方).fetchBlob(blob_id)`。发布方是自己就直接读盘；别人按拨号顺序逐个地址试，对方一旦作答（含 404）以它为准，全都连不上 → `503 peer_not_online`，不是成员 → `404 unknown_orca_node`。流式下载不受 4 MiB 响应上限约束；写 `.part` 边写边算 sha256，一致才改名，不一致删掉报错。
-- `fetch` 的 `output` 必须在会话沙箱可写范围内；read-only 会话写不了任何地方，需要收文件的任务要以 `workspace-write` 派出。
+- 获取：`mesh.require(节点).fetchBlob(blob_id)`（工具和本地 blob 路由都走这条路径）。发布方是自己就直接读盘；别人按拨号顺序逐个地址试，对方一旦作答（含 404）以它为准，全都连不上 → `503 peer_not_online`，不是成员 → `404 unknown_orca_node`。流式下载不受 4 MiB 响应上限约束；写 `.part` 边写边算 sha256，一致才改名，不一致删掉报错。
+- `fetch` 的 `output` 必须在调用该工具的 DSH 会话沙箱可写范围内。任务里的 agent 是 `acp` 子进程，其会话沙箱由 `acp` profile 和继承的 `DSH_PERMISSION_MODE` 决定（默认 `workspace-write`），不是任务被派发时的 `permission_mode`；后者只控制对 `session/request_permission` 的应答（见 6.4）。
 - 登记只在本机发生：宿主工具在进程内直写；任务里的工具走 `local` 路由（令牌要对、连接必须来自本机，否则 `403 not_local`）。节点不接收别人的字节，没有上传路由。
 - 读取要成员签名；没有可转交组外的无签名链接。不做 per-blob ACL，不可枚举，不做目录/rename/覆盖。
 
@@ -547,7 +546,7 @@ tracker 轮询失败 → 退避重试 → 连续 5 次记 failed 并告知 agent
 - 出站有截止时间（默认 30s）与 4 MiB 响应上限。
 - 心跳连续失败 → suspect/offline，不再派新任务；探测 15s→30s 退避，不会越连不上越猛试。
 - 唤醒预算：后台通知连续叫醒同一会话最多 3 次，用户说话后重置。
-- 没有总开关：想拒绝所有远程任务，停节点或把本机 `permission_mode` 设成 `read-only`。
+- 没有总开关：想拒绝所有远程任务只能停节点。`permission_mode` 只是本机权限上限；设为 `read-only` 仍会接受并运行只读任务，不会拒绝任务。
 
 数量级（10 节点）：空闲心跳约 10 req/s（每请求 <1 KB）；全部在跑最多 10 个 agent 进程；被打爆时每个 target 1 个任务、其余 429（<1 KB，不创建进程）。
 

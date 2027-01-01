@@ -150,7 +150,7 @@ export class AcpConnection {
       });
     } catch (error) {
       if (timeoutOf(limit.signal, ACP_TIMEOUT) !== undefined)
-        throw new Error(`acp ${method} timed out after ${timeoutMs} ms`);
+        throw new Error(`acp ${method} timed out after ${timeoutMs} ms`, { cause: error });
       throw error;
     } finally {
       limit[Symbol.dispose]();

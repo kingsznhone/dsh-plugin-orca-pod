@@ -70,6 +70,7 @@ function identityOf(record: CredentialRecord): NodeIdentity {
   } catch (error) {
     throw new Error(
       `the node key in the credential store is damaged (${errorMessage(error)}); delete it to make a new identity`,
+      { cause: error },
     );
   }
 }

@@ -30,7 +30,7 @@ export function isPathWithinRoot(root: string, target: string): boolean {
 export const BlobIdSchema = z.string().regex(/^[0-9a-f]{64}$/, "must be a lowercase sha256 hex digest");
 
 /** A published file's name: the member that published it and the sha256 of its bytes. */
-export const BlobRefSchema = z.object({ node: OrcaNodeIdSchema, blob_id: BlobIdSchema });
+const BlobRefSchema = z.object({ node: OrcaNodeIdSchema, blob_id: BlobIdSchema });
 export type BlobRef = z.infer<typeof BlobRefSchema>;
 
 /** Write a name as `<orca_node_id>/<sha256>`, the text `parseBlobRef` reads back. */

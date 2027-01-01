@@ -76,7 +76,7 @@ export const inject: Inject<Context> = ["tools", "credentials"];
  * machine's node (design.md 4.5, 3.6).
  */
 export function apply(ctx: Context, config: Config): void {
-  const sandbox = new OptionalService(ctx, "sandboxPolicy", "orca-pod.sandbox-policy");
+  const sandbox = OptionalService.follow(ctx, "sandboxPolicy", "orca-pod.sandbox-policy");
   // A session the task executor spawned (see `IN_TASK_ENV`).
   if (process.env[IN_TASK_ENV] === "1") {
     const local = LocalNode.fromEnv();
@@ -94,7 +94,7 @@ export function apply(ctx: Context, config: Config): void {
   const dshHome = resolveDshHome(ctx.dshHomePath?.(), { [DSH_HOME_ENV]: launch.get(DSH_HOME_ENV)?.value });
   const feed = new ModelCatalogFeed(ctx, logger);
   const pod = new Pod(logger, ctx, feed, resolve(dshHome, "orca-pod"));
-  const agents = new OptionalService(ctx, "agents", "orca-pod.agents");
+  const agents = OptionalService.follow(ctx, "agents", "orca-pod.agents");
   // The tracker polls whatever the dispatch log holds; the host's sessions only
   // decide who hears about a task when it ends.
   const tracker = new Tracker(pod, logger, (id) => agents.current()?.get(id));

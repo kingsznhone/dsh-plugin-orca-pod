@@ -24,7 +24,7 @@ export class ChangeSignal {
 
   /** Tell every subscriber; one that throws does not stop the rest or the caller, but is reported. */
   notify(): void {
-    for (const listener of [...this.listeners]) {
+    for (const listener of Array.from(this.listeners)) {
       try {
         listener();
       } catch (error) {

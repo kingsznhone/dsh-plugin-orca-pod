@@ -47,8 +47,8 @@ function harness() {
     });
   };
   /** A `hello`: what the node says about itself, with `self` fields overridden and top-level fields added. */
-  const helloBody = (self: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
-    self: { display_name: "joiner", endpoints: ["https://127.0.0.1:1"], ...self },
+  const helloBody = (selfOverrides: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+    self: { display_name: "joiner", endpoints: ["https://127.0.0.1:1"], ...selfOverrides },
     busy: null,
     digest: "",
     ...extra,

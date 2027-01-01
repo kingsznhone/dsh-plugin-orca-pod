@@ -77,7 +77,12 @@ function TaskFacts({ data }: { data: PodTaskDetail }) {
         rows={[
           [t("colState"), <StateText key={"state"} state={task.status.state} />],
           [t("dtOrigin"), origin],
-          [t("dtContext"), <span className={ui.mono}>{task.contextId}</span>],
+          [
+            t("dtContext"),
+            <span key={"context"} className={ui.mono}>
+              {task.contextId}
+            </span>,
+          ],
           [t("dtUpdated"), task.status.timestamp],
           !!task.status.reason && [t("dtReason"), task.status.reason],
           !!pod.model && [t("dtModel"), modelText(pod.model)],
@@ -99,7 +104,12 @@ function TaskFacts({ data }: { data: PodTaskDetail }) {
             [t("colState"), <StateText key={"state"} state={dispatch.state} />],
             [t("dtCreated"), dispatch.created_at],
             [t("dtUpdated"), dispatch.updated_at],
-            !!dispatch.last_error && [t("dtLastError"), <span className={ui.error}>{dispatch.last_error}</span>],
+            !!dispatch.last_error && [
+              t("dtLastError"),
+              <span key={"last-error"} className={ui.error}>
+                {dispatch.last_error}
+              </span>,
+            ],
           ]}
         />
       )}

@@ -194,7 +194,7 @@ describe("origin dispatch log (design.md 4.2)", () => {
     nodes.push(origin);
     await origin.mesh.probe(peer.mesh.self.endpoints[0]!);
 
-    const view = await origin.mesh.resolve(peer.mesh.self.endpoints[0]!).sendTask(
+    const sent = await origin.mesh.resolve(peer.mesh.self.endpoints[0]!).sendTask(
       {
         message: scriptMessage({
           steps: [{ at_ms: 30, suspend: { tool: "write_file", requested: {} } }],
@@ -205,10 +205,10 @@ describe("origin dispatch log (design.md 4.2)", () => {
     );
 
     const deadline = Date.now() + 5000;
-    let record = origin.dispatches.list().find((item) => item.task_id === view.id);
+    let record = origin.dispatches.list().find((item) => item.task_id === sent.id);
     while (record === undefined && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 50));
-      record = origin.dispatches.list().find((item) => item.task_id === view.id);
+      record = origin.dispatches.list().find((item) => item.task_id === sent.id);
     }
     // The target answers `submitted` while it prepares the task, `working` once the executor runs.
     // The dispatching session is written with the entry, not added afterwards.
@@ -222,7 +222,7 @@ describe("origin dispatch log (design.md 4.2)", () => {
     await origin.start();
     nodes.push(origin);
 
-    const recovered = origin.dispatches.list().find((item) => item.task_id === view.id);
+    const recovered = origin.dispatches.list().find((item) => item.task_id === sent.id);
     expect(recovered).toMatchObject({
       state: "unknown",
       last_error: "origin_restart",

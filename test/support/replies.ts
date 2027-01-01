@@ -3,7 +3,7 @@ import { bodySha256, buildReplyHeader } from "../../src/core/signing.ts";
 import { parseAuthHeader } from "../../src/api/access.ts";
 
 /** The nonce a request carried in its Authorization header: what its reply must be bound to. */
-export function nonceOf(init: RequestInit): string {
+function nonceOf(init: RequestInit): string {
   const headers = init.headers as Record<string, string>;
   return parseAuthHeader(headers.authorization)?.claim.nonce ?? "";
 }

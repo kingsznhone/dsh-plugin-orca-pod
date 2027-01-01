@@ -62,11 +62,11 @@ export class ModelCatalogFeed {
     // The two catalog services are optional and independent: follow each one
     // separately, so a host that offers only one still advertises what it has;
     // the catalog is rebuilt when either appears, is replaced or goes away.
-    new OptionalService(ctx, "llm", "orca-pod.catalog-llm", (llm) => {
+    OptionalService.follow(ctx, "llm", "orca-pod.catalog-llm", (llm) => {
       this.llm = llm;
       void this.refresh();
     });
-    new OptionalService(ctx, "agentDefaultModel", "orca-pod.catalog-default-model", (defaultModel) => {
+    OptionalService.follow(ctx, "agentDefaultModel", "orca-pod.catalog-default-model", (defaultModel) => {
       this.defaultModel = defaultModel;
       void this.refresh();
     });

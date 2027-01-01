@@ -31,8 +31,6 @@ export const POD_ERROR_STATUS = {
   task_not_found: 404,
   blob_not_found: 404,
   unknown_orca_node: 404,
-  // State conflicts.
-  permission_denied: 409,
   // Gone.
   blob_expired: 410,
   blob_file_missing: 410,

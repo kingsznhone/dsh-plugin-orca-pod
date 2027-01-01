@@ -157,7 +157,7 @@ export class Mesh {
   /** Apply timeout transitions and prune stale records. */
   private evaluate(): void {
     const nowMs = this.ctx.clock.monotonicMs();
-    for (const node of [...this.nodes.values()]) {
+    for (const node of Array.from(this.nodes.values())) {
       node.reassess(nowMs, this.current);
       if (node.expired(nowMs, this.current)) this.remove(node.id);
     }

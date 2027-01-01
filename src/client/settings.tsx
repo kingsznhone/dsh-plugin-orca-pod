@@ -201,13 +201,13 @@ function SettingRow({
     </span>
   );
   return group ? (
-    // biome-ignore lint/a11y/useSemanticElements: a settings row, not a form section; <fieldset> would bring its own frame.
+    // A settings row, not a form section; <fieldset> would bring its own frame.
     <div className={className} role={"group"} aria-label={label}>
       {text}
       <div className={control}>{children}</div>
     </div>
   ) : (
-    // biome-ignore lint/a11y/noLabelWithoutControl: the control arrives as `children`, inside this label.
+    // The control arrives as `children`, inside this label.
     <label className={className}>
       {text}
       <span className={control}>{children}</span>

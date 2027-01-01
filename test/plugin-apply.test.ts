@@ -366,8 +366,8 @@ describe("plugin apply", () => {
     expect(fences).toContainEqual(["llm"]);
     expect(fences).toContainEqual(["agentDefaultModel"]);
     // Neither catalog service waits on anything else, so one missing service never hides the other.
-    const catalog = ["llm", "agentDefaultModel"];
-    expect(fences.some((names) => names.length > 1 && names.some((name) => catalog.includes(name)))).toBe(false);
+    const catalog = new Set(["llm", "agentDefaultModel"]);
+    expect(fences.some((names) => names.length > 1 && names.some((name) => catalog.has(name)))).toBe(false);
     // The panel route needs the web server, the connection route, and the nested
     // authentication service that `connection.admit()` reads.
     expect(fences).toContainEqual(["webServer", "connection", "connection.authentication"]);

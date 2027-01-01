@@ -1,10 +1,10 @@
 # Orca Pod 实现
 
-> Status: 与 `src/` 一致（2026-12-16）。设计、取舍与未决项见 [design.md](design.md)。
+> Status: 与 `src/` 一致（2027-01-02）。设计、取舍与未决项见 [design.md](design.md)。
 
 ## 1. 形态
 
-单 npm 包 `dsh-plugin-orca-pod`，ESM，Node ≥ 24，TypeScript。装进 DSH profile 后由 Cordis 加载：一个 bundle 补丁插入一行 `orca-pod`，客户端 bundle 挂上面板，主模块在自己进程里起 HTTPS 监听、A2A 端点与本机执行器。
+单 npm 包 `dsh-plugin-orca-pod`，ESM，Node ≥ 24，TypeScript。装进 DSH profile 后由 Cordis 加载：一个 bundle 补丁插入一行 `dsh-plugin-orca-pod`，客户端 bundle 挂上面板，主模块在自己进程里起 HTTPS 监听、A2A 端点与本机执行器。
 
 ```text
 src/
@@ -25,12 +25,12 @@ src/
 
 组合根是 `src/plugin/bundle.ts` 的 `apply(ctx, config)`，`src/index.ts` 只再导出：
 
-1. `ctx.inject(['tools', 'credentials'], …)`：全局工具与凭据库必须存在。`agents`、`sandboxPolicy` 以 `OptionalService` 方式注入，缺了也能跑（只是权限继承与执行器受限）。
-2. 建 `Orca`（绑定 `ctx`、凭据、数据根 `$DSH_HOME/orca-pod`、配置与事件）、`Tracker`、`PodTool`、`PanelRoutes`。
-3. 注册 `ctx.effect` dispose：停节点、关 tracker、摘路由；`agent/inbox`、`agent/claimed` 监听器在会话关闭时重置唤醒预算。
+1. `ctx.inject(['tools', 'credentials'], …)`：全局工具与凭据库必须存在。`agents`、`sandboxPolicy`、`llm`、`agentDefaultModel` 以 `OptionalService.follow` 方式注入，缺了也能跑（分别只是权限继承、执行器和模型目录受限）；`skills`、`settings` 由后续 `ctx.inject` 单独注入。
+2. 建 `Pod`（绑定 `ctx`、凭据、数据根 `$DSH_HOME/orca-pod`、配置与事件；每次 start 在 Pod 内建 `Orca`）、`Tracker`、`PodTool`、`PanelRoutes`。
+3. 注册 `ctx.effect` dispose：停节点、关 tracker、摘路由；监听 `agent/inbox/claimed`，仅 `message.source.kind === "user"` 时重置唤醒预算。
 4. 监听 `credentials/reference-updated`、`credentials/record-updated`：外部换身份或密码时排队重启一次节点。
 5. `tools.register` 只在已配置时注册 `orca_pod`；未配置时工具不存在（不是返回错误）。
-6. `PanelRoutes` 需 `webServer`、`connection` 与嵌套的 `connection.authentication`（Cordis 0.3 下 `connection.admit` 会读取认证服务，未声明依赖会抛错）；`skills` 注册 `orca-node`（配置项 `skill_injection` 默认开，任务会话 `ORCA_POD_IN_TASK=1` 时跳过）。
+6. `PanelRoutes` 需 `webServer`、`connection` 与嵌套的 `connection.authentication`（`connection.admit` 会读取认证服务，未声明依赖会抛错）；`skills` 注册 `orca-node`（配置项 `skill_injection` 默认开，任务会话 `ORCA_POD_IN_TASK=1` 时跳过）。
 7. `settings.configure({ auto: false })`：面板保存才生效，不在输入时热应用。
 8. `pod.start()` 快速返回，不阻塞 apply。
 
@@ -65,7 +65,7 @@ unconfigured ──configure──► starting ──► running
 | POST | `/orca-api/approve` | 用 `{ peer, task_id }` 批准挂起的权限请求 |
 | POST | `/orca-api/deny` | 用 `{ peer, task_id, reason? }` 拒绝权限请求 |
 | POST | `/orca-api/cancel` | 用 `{ peer, task_id }` 取消任务 |
-| POST | `/orca-api/reset` | 完全重置（停节点、清设置、删身份记录与状态） |
+| POST | `/orca-api/reset` | 完全重置（停节点、清设置与凭据，删除本机身份记录；保留任务记录和文件） |
 
 错误统一为 `{ error: string }`：401 `unauthorized`，403 `forbidden`/`cross_origin`/`json_required`，404 `not_found`，参数与领域错误由 400 返回 `errorMessage(error)`；面板请求体 64 KiB 上限。审批与取消都直接调 `Tracker` 或 `Orca` 方法，不经过模型、不写聊天历史。
 
@@ -92,7 +92,7 @@ window.__ModuleLoader__.load({ id: "dsh-plugin-orca-pod", factory: … })
 
 `NS = "dsh-plugin-orca-pod"`（`src/client/constants.ts`）。浏览器 store 轮询 `baseURI + "orca-api/state"`：只有存在订阅者时轮询，payload 摘要不变就不触发重渲染；断线/401 只在面板显示，不弹全局提示。
 
-i18n 只有中英两份 `locale/{en,zh}.json`；数值按用户 locale 格式化。组件只用 primitives，不引第三方 UI 库。
+面板字典内嵌在 `src/client/i18n.ts`，供中英文切换；`locale/{en,zh}.json` 是插件元数据（名称与描述）。数值按用户 locale 格式化。组件只用 primitives，不引第三方 UI 库。
 
 ## 5. 测试
 
@@ -102,16 +102,16 @@ Vitest（`vitest.config.ts`），按模块一份 `*.test.ts`：
 - 夹具：`test/fixtures/{gateway,ids,pod,runner,credentials}`。
 - 覆盖：`core`（ids/signing/certificate/blobs/sqlite/stream）、`mesh`（hello/心跳/看门狗/目录合并/端点筛查/TLS 钉扎）、`api`（准入/签名/错误码/blob/hello/A2A）、`task`（tracker/notice/取消/配额/文件登记）、`executor`（ACP 映射/权限模式/模型选择）、`node`/`plugin`（装配、生命周期、/orca-api、工具）、`client` 逻辑（store/format）、`test/architecture.test.ts`（依赖方向）、`test/acceptance.test.ts`（多节点验收）、`test/multi-endpoint.test.ts`（真实端口）。
 
-`npm run check` 是唯一验收入口：`biome check . && tsc --noEmit && tsc --noEmit -p src/client && vitest run`。真实回环与多节点都在 `test/` 里，没有 `scripts/` 目录，也没有 `npm run harness`。
+`npm run check` 是唯一验收入口：`oxlint --deny-warnings && oxfmt --check . && tsc --noEmit && tsc --noEmit -p src/client && vitest run`。另有 `npm run lint`、`format` 与 `format:check`。真实回环与多节点都在 `test/` 里，没有 `scripts/` 目录，也没有 `npm run harness`。
 
 ## 6. 构建、打包与依赖
 
-- `npm run build`：`tsc -p tsconfig.build.json` 出 `lib/`（JS + `.d.ts` + sourcemap），`rolldown -c` 出 `lib/client.js`；`prepare` = `npm run build`，npm publish/`npm pack` 时自动跑。`npm run watch:client` 只重建客户端 bundle。
-- `files`：`lib`、`cordis.patch.yml`、`locale`、`icon.png`、`icon-full.webp`、`skills`、`README.md`、`LICENSE`。`npm pack` 约 241 个文件、795 kB 级。
+- `npm run build`：`tsc -p tsconfig.build.json` 出 `lib/`（JS + `.d.ts` + sourcemap），`rolldown -c --configLoader native` 出 `lib/client.js`；`prepare` = `npm run build`，npm publish/`npm pack` 时自动跑。`npm run watch:client` 只重建客户端 bundle。
+- `files`：`lib`、`cordis.patch.yml`、`locale`、`icon.png`、`icon-full.webp`、`skills`、`README.md`、`LICENSE`。`npm pack` 实测 241 个文件、796 kB。
 - 依赖三类：
   - `dependencies`：7 个独立第三方包（`@agentclientprotocol/sdk`、`bs58`、`cross-spawn`、`fastify`、`ulid`、`undici`、`zod`），随包安装。
-  - `peerDependencies`：18 个 `@deepseek-ai/dsh-*`（全部 `^0.3.0-rc.2`，`peerDependenciesMeta` 全 optional），由宿主提供同一实例、不随包发布；`devDependencies` 留一份供本地构建与类型检查。
-  - `engines`：`node >=24`、`dsh >=0.3.0-rc.2 <0.3.0`；不满足时 DSH 拒绝安装/启动。
+  - `peerDependencies`：17 个 `@deepseek-ai/dsh-*`（全部 `^0.4.0-rc.2`，`peerDependenciesMeta` 全 optional），由宿主提供同一实例、不随包发布；`devDependencies` 留一份供本地构建与类型检查。
+  - `engines`：`node >=24`、`dsh >=0.4.0-rc.2 <0.5.0`；不满足时 DSH 拒绝安装/启动。
 - 许可证 GPL-3.0-only；bundle 补丁在 `cordis.patch.yml`，行 `id/name` 都是 `dsh-plugin-orca-pod`，配置只有 `skill_injection`（默认 `true`）；节点设置来自机器级 `settings.json`，凭据来自 DSH 凭据库。
 - 客户端与服务端同包：`dsh.client` 声明 `platform: "web"`、`immediately: true`；`exports` 暴露 `.`、`./client`、`./cordis.patch.yml`、`./locale/*.json`、`./icon`、`./package.json`。
 

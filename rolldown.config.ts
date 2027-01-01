@@ -12,9 +12,10 @@
  *
  * Styles are CSS modules (`src/client/*.module.css`), compiled the way DSH's own
  * plugins are: class names are scoped per file, and the sheet is injected as a
- * `<style data-plugin data-plugin-css>` when the module materializes, so the
- * shell's module system owns it and removes it when the plugin is disabled or
- * its bundle is rebuilt.
+ * `<style data-plugin data-plugin-css>` when the module materializes. Reloads
+ * in the same page reuse that tag and refresh its text, because the shell can
+ * leave the old sheet mounted when the plugin is disabled or its bundle is
+ * rebuilt.
  */
 
 import { readFile } from "node:fs/promises";
@@ -70,12 +71,17 @@ function cssModules(): Plugin {
         const selector = `style[data-plugin-css=${JSON.stringify(tagId)}]`;
         const code = [
           `const css = ${JSON.stringify(css)};`,
-          `if (typeof document !== "undefined" && document.querySelector(${JSON.stringify(selector)}) === null) {`,
-          `  const tag = document.createElement("style");`,
-          `  tag.dataset.plugin = ${JSON.stringify(MODULE_ID)};`,
-          `  tag.dataset.pluginCss = ${JSON.stringify(tagId)};`,
-          "  tag.textContent = css;",
-          "  document.head.appendChild(tag);",
+          `if (typeof document !== "undefined") {`,
+          `  const existing = document.querySelector(${JSON.stringify(selector)});`,
+          `  if (existing !== null) {`,
+          "    if (existing.textContent !== css) existing.textContent = css;",
+          "  } else {",
+          `    const tag = document.createElement("style");`,
+          `    tag.dataset.plugin = ${JSON.stringify(MODULE_ID)};`,
+          `    tag.dataset.pluginCss = ${JSON.stringify(tagId)};`,
+          "    tag.textContent = css;",
+          "    document.head.appendChild(tag);",
+          "  }",
           "}",
           `export default ${JSON.stringify(names)};`,
         ].join("\n");

@@ -37,7 +37,9 @@ export type Suspension = {
 };
 
 export type ExecutorEvent =
-  Suspension | { type: "completed"; text: string } | { type: "failed"; text: string; reason?: string };
+  | Suspension
+  | { type: "completed"; text: string }
+  | { type: "failed"; text: string; reason?: string };
 
 export type ExecuteInput = {
   contextId: string;

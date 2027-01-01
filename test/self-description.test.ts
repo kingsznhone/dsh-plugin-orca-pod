@@ -49,7 +49,11 @@ describe("self-description after join (design.md 2.5)", () => {
     expect(seenBy(a, b)?.models).toBeUndefined();
 
     // The host catalog arrives after the node joined.
-    b.models.update([{ provider: "p", id: "m", name: "M" }], { provider: "p", model: "m" }, ReasoningEffortId("high"));
+    b.models.update([{ provider: "p", id: "m", name: "M" }], {
+      provider: "p",
+      model: "m",
+      reasoningEffort: ReasoningEffortId("high"),
+    });
     expect(seenBy(a, b)?.models).toBeUndefined();
 
     await b.mesh.probe(a.mesh.self.endpoints[0]!);
@@ -60,7 +64,7 @@ describe("self-description after join (design.md 2.5)", () => {
     });
 
     // A catalog the node no longer advertises does not linger.
-    b.models.update([], null, null);
+    b.models.update([], null);
     await b.mesh.probe(a.mesh.self.endpoints[0]!);
     expect(seenBy(a, b)).toMatchObject({ default_model: null, default_reasoning_effort: null });
     expect(seenBy(a, b)?.models).toBeUndefined();

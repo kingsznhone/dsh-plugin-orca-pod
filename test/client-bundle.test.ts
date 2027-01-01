@@ -93,7 +93,8 @@ describe("client bundle", () => {
     const document = fakeDocument();
     const { factory } = registered(document);
     factory(() => ({}));
-    // A second materialization (the shell removes owned tags before a reload; here they stay) adds nothing.
+    // A second materialization refreshes stale sheets in place without duplicating their tags.
+    for (const tag of document.head.tags) tag.textContent = "stale";
     factory(() => ({}));
     const tags = document.head.tags;
     expect(tags.map((tag) => tag.dataset.pluginCss).sort()).toEqual([
@@ -122,10 +123,11 @@ describe("client bundle", () => {
     );
     const approvals = sheets.get("dsh-plugin-orca-pod/approvals.module.css");
     expect(approvals).toContain(".dsh-plugin-orca-pod-approvals_allow.dsh-plugin-orca-pod-approvals_allow{");
-    expect(approvals).toContain("--dsh-hairline-width:1.5px");
-    expect(approvals).toContain("--dsh-button-outline-color:var(--dsw-alias-state-success-primary)");
-    expect(approvals).toContain("--dsh-button-outline-color:var(--dsw-alias-state-error-primary)");
-    expect(approvals).toContain("min-width:76px");
+    expect(approvals).toContain("color:var(--dsw-alias-label-primary-foreground)");
+    expect(approvals).toContain("--dsw-alias-button-primary-fill:#15803d");
+    expect(approvals).toContain("--dsw-alias-button-primary-fill:#b91c1c");
+    expect(approvals).not.toContain("--dsh-hairline-width");
+    expect(approvals).not.toContain("min-width:76px");
   });
 });
 

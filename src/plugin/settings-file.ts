@@ -32,13 +32,13 @@ export class SettingsFile {
       text = await readFile(this.path, "utf8");
     } catch (error) {
       if (isMissingFile(error)) return {};
-      throw new Error(`cannot read ${this.path}: ${errorMessage(error)}`);
+      throw new Error(`cannot read ${this.path}: ${errorMessage(error)}`, { cause: error });
     }
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
     } catch (error) {
-      throw new Error(`${this.path} is not valid JSON: ${errorMessage(error)}`);
+      throw new Error(`${this.path} is not valid JSON: ${errorMessage(error)}`, { cause: error });
     }
     if (!isRecord(parsed)) throw new Error(`${this.path} must hold a JSON object`);
     return parsed;

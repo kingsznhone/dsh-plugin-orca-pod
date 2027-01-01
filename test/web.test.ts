@@ -194,7 +194,7 @@ async function invoke(handler: (request: never, response: never) => Promise<void
     cookie: OWNER_COOKIE,
     "x-orca-pod": "1",
     ...(method === "GET" ? {} : { "content-type": "application/json" }),
-    ...(options.headers ?? {}),
+    ...options.headers,
   };
   request.method = method;
   request.url = options.url;

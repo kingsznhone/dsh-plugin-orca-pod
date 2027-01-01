@@ -43,12 +43,12 @@ export class ModelCatalog {
    * Replace the routes and the default the host reports. The effort set in the
    * settings wins over `reasoningEffort`; a route offered twice is kept once.
    */
-  update(models: ModelOffer[], defaultModel: ModelSelection | null, reasoningEffort?: ReasoningEffortId | null): void {
+  update(models: ModelOffer[], defaultModel: ModelSelection | null): void {
     const routeOf = (offer: ModelOffer): string => `${offer.provider}/${offer.id}`;
     this.offered = models.filter(
       (offer, index) => models.findIndex((other) => routeOf(other) === routeOf(offer)) === index,
     );
-    this.defaultEffort = this.pinnedEffort ?? reasoningEffort ?? defaultModel?.reasoningEffort ?? null;
+    this.defaultEffort = this.pinnedEffort ?? defaultModel?.reasoningEffort ?? null;
     this.defaultModel =
       defaultModel !== null && this.defaultEffort !== null
         ? { ...defaultModel, reasoningEffort: this.defaultEffort }

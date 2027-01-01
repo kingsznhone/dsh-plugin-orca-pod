@@ -43,10 +43,7 @@ async function call(path: string, post?: { body: unknown }): Promise<unknown> {
 }
 
 /** GET one panel route; the route name fixes both the query it takes and the shape it answers with. */
-export async function read<K extends keyof PodReads>(
-  route: K,
-  query: PodReads[K]["query"],
-): Promise<PodReads[K]["response"]> {
+async function read<K extends keyof PodReads>(route: K, query: PodReads[K]["query"]): Promise<PodReads[K]["response"]> {
   const search = new URLSearchParams(Object.entries(query).map(([key, value]) => [key, String(value)])).toString();
   return (await call(search ? `${route}?${search}` : route)) as PodReads[K]["response"];
 }
@@ -144,6 +141,8 @@ export function useRead<K extends keyof PodReads>(
   const [result, setResult] = React.useState<ReadResult<PodReads[K]["response"]>>({ data: null, error: null });
   const key = JSON.stringify(query);
   // The effect depends on `key`, not `query`: callers build a new query object on every render.
+  /* oxlint-disable react-hooks/exhaustive-deps */
+  /* oxlint-disable react/exhaustive-effect-dependencies */
   React.useEffect(() => {
     let live = true;
     read(route, query).then(
@@ -154,5 +153,7 @@ export function useRead<K extends keyof PodReads>(
       live = false;
     };
   }, [route, key, version]);
+  /* oxlint-enable react/exhaustive-effect-dependencies */
+  /* oxlint-enable react-hooks/exhaustive-deps */
   return result;
 }

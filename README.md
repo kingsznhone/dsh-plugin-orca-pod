@@ -32,13 +32,13 @@ Windows / Linux / macOS · 2–10 台机器 · 全程 HTTPS 加密
 - 🕸️ **几台机器连成一张网**：每台机器都能看到其他所有机器，新机器只要连上网里的任意一台，其他机器很快就会认识它。
 - 📤 **把任务交给别的机器**：在对话里直接说，比如"让 office-pc 把这个仓库的测试跑一遍"。任务在那台机器上由它自己的 DSH 执行。你不用守着，做完后结果会出现在原来的对话里。
 - 📁 **在机器之间传文件**：需要交给任务的文件，agent 会先发布出去，再由对方取走；对方产出的文件也用同样的方式交回来。
-- 🛡️ **权限由你把关**：任务默认沿用你当前对话的权限。任务需要更多权限时，会弹出审批卡片，你点"允许升级"之后，这个任务才会继续。
+- 🛡️ **权限由你把关**：任务默认沿用你当前对话的权限。任务需要更多权限时，会弹出审批卡片，你点"允许"之后，这个任务才会继续。
 - 🔒 **通信全程加密**：机器之间的所有通信都走 HTTPS，不需要申请或配置证书。每台机器自动用自己的身份密钥生成证书，连接时会核对对方确实是那台机器，中间人既看不到内容，也冒充不了任何一台。
 - 🚦 **状态一眼可见**：侧边栏底部有一个菱形状态灯（颜色含义见[状态灯](#状态灯)）。点开面板可以看到在线的机器、正在进行的任务和待处理的审批。有审批到达、任务完成或失败时，还会有提示音。
 
 ## 准备工作
 
-- ✅ 每台机器都装好 DSH 0.3.0-rc.2 或更新（0.3 预发布版）。
+- ✅ 每台机器都装好 DSH 0.4.0-rc.2 至 0.5.0 之前（0.4 预发布版），以及 Node.js 24 或更新。
 - ✅ 机器之间网络能互通：在同一个局域网里，或者都加入了同一个 VPN，或者都有公网 IPv6 地址。家里的电脑要和云服务器连在一起时，请先看[跨网络连接](#跨网络连接家里的电脑--云服务器)。
 - ✅ 每台机器的防火墙允许其他机器访问 Orca Pod 的端口（默认是 TCP 11811）。
 
@@ -48,20 +48,22 @@ Windows / Linux / macOS · 2–10 台机器 · 全程 HTTPS 加密
 
 ### 1. 安装插件
 
-在终端里运行下面三条命令，插件会从 npm 下载安装：
+在终端里运行下面四条命令，插件会从 npm 下载安装：
 
 ```bash
 dsh plugin --profile desktop add dsh-plugin-orca-pod
 dsh plugin --profile web add dsh-plugin-orca-pod
+dsh plugin --profile headless add dsh-plugin-orca-pod
 dsh plugin --profile acp add dsh-plugin-orca-pod
 ```
 
-三条都运行就好，不用管这台机器用的是桌面版还是 `dsh web`：
+四条都运行就好，不用管这台机器用的是桌面版、`dsh web` 还是无界面模式：
 
 | Profile | 用途 |
 | --- | --- |
 | `desktop` | 桌面版 |
 | `web` | 网页版（`dsh web`） |
+| `headless` | 无界面模式（`dsh --profile headless`） |
 | `acp` | 给在这台机器上执行任务的 agent 用，让它能收发文件 |
 
 不管装进几个 profile，一台机器在网里都只算一台，设置也只有一份。
@@ -155,7 +157,7 @@ dsh plugin --profile acp add dsh-plugin-orca-pod
 
 任务默认沿用发起它的那个对话的权限，比如只读。任务执行中需要更多权限时，你会看到一张"请求提升权限"的卡片，它可能出现在原来的对话里、后台弹窗里，或者面板里：
 
-- 点 **允许升级**：这个任务改用更高一级的权限，一直到运行结束，同类操作不会再问你。
+- 点 **允许**：这个任务改用更高一级的权限，一直到运行结束，同类操作不会再问你。
 - 点 **拒绝**：任务不会获得这项权限。
 
 审批没有时限，会一直等你处理。有审批在等待时，侧边栏的状态灯会变成橙黄色。
@@ -203,7 +205,7 @@ dsh plugin --profile acp add dsh-plugin-orca-pod
 
 那台机器的 `acp` profile 里可能没装插件。请在那台机器上运行 `dsh plugin --profile acp add dsh-plugin-orca-pod`。
 
-### 提示节点已在另一个 DeepSeek Harness 进程中运行
+### 提示本机的节点已在另一个 DeepSeek Harness 进程中运行
 
 这台机器上已经有另一个 DeepSeek Harness 在运行节点，这台机器在网里照常在线。请到那个 DeepSeek Harness 里使用 Orca Pod，或者先关掉它，再重新打开当前这个。
 
@@ -211,11 +213,12 @@ dsh plugin --profile acp add dsh-plugin-orca-pod
 
 ### 更新到最新版
 
-运行下面三条命令，然后重新打开 DeepSeek Harness：
+运行下面四条命令，然后重新打开 DeepSeek Harness：
 
 ```bash
 dsh plugin --profile desktop add dsh-plugin-orca-pod@latest
 dsh plugin --profile web add dsh-plugin-orca-pod@latest
+dsh plugin --profile headless add dsh-plugin-orca-pod@latest
 dsh plugin --profile acp add dsh-plugin-orca-pod@latest
 ```
 
@@ -224,11 +227,12 @@ dsh plugin --profile acp add dsh-plugin-orca-pod@latest
 ### 卸载
 
 1. 如果想同时清除密码和这台机器的身份，先在面板的 设置 → 危险操作 里点 **完全重置**。
-2. 从三个 profile 里移除插件：
+2. 从四个 profile 里移除插件：
 
    ```bash
    dsh plugin --profile desktop remove dsh-plugin-orca-pod
    dsh plugin --profile web remove dsh-plugin-orca-pod
+   dsh plugin --profile headless remove dsh-plugin-orca-pod
    dsh plugin --profile acp remove dsh-plugin-orca-pod
    ```
 

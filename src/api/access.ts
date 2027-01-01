@@ -55,7 +55,7 @@ export function isDirectLoopbackRequest(request: {
  * reach) from the very address the connection arrived at, which only this
  * machine can be the source of. A request a proxy forwarded is not.
  */
-export function isFromThisMachine(request: {
+function isFromThisMachine(request: {
   socket?: { remoteAddress?: string | undefined; localAddress?: string | undefined } | undefined;
   headers: IncomingHttpHeaders;
 }): boolean {

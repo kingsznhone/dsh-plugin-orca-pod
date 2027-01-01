@@ -39,8 +39,8 @@ export function openDb(dataRoot: string = tempDir("orca-db-")): SqliteDb {
   return db;
 }
 
-export const SELF = labelId("SELF");
-export const ORIGIN = labelId("ORIGIN");
+const SELF = labelId("SELF");
+const ORIGIN = labelId("ORIGIN");
 
 /** What a task runner is built from: its collaborators and the node's task settings. */
 export type RunnerSetup = {

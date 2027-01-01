@@ -99,33 +99,30 @@
   margin-top: 6px;
 }
 
-/* DSH 0.3 loads primitive CSS after this plugin's styles; repeat the class so
-   the approval actions keep their visible 1.5px edge, larger hit area and the
-   allow action keeps its light background. */
+/* Use DSH's md primary button for size, radius, padding and text, and only
+   replace its fill with a solid green / red. The doubled class wins over the
+   primitive CSS regardless of stylesheet order. */
 .allow.allow,
 .deny.deny {
-  --dsh-hairline-width: 1.5px;
-  min-width: 76px;
-  padding: 0 16px;
-  font-weight: 500;
+  color: var(--dsw-alias-label-primary-foreground);
 }
 
 .allow.allow {
-  background: var(--dsw-alias-bg-layer-1);
-  --dsh-button-outline-color: var(--dsw-alias-state-success-primary);
-  --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--dsw-alias-state-success-primary) 8%, transparent);
+  --dsw-alias-button-primary-fill: #15803d;
+  --dsw-alias-button-primary-hover: #166534;
 }
 
 .deny.deny {
-  --dsh-button-outline-color: var(--dsw-alias-state-error-primary);
-  --dsw-alias-interactive-bg-hover: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent);
+  --dsw-alias-button-primary-fill: #b91c1c;
+  --dsw-alias-button-primary-hover: #991b1b;
 }
 
 @media (forced-colors: active) {
   .allow.allow,
   .deny.deny {
-    border-width: 1.5px;
-    border-color: ButtonText;
+    border: 1px solid ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
   }
 }
 

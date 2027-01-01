@@ -203,7 +203,7 @@ class AcpRun {
     let forceClose: NodeJS.Timeout | undefined;
     const onAbort = (): void => {
       this.aborted = true;
-      for (const reply of [...this.open]) reply(CANCELLED);
+      for (const reply of Array.from(this.open)) reply(CANCELLED);
       // The child answers the prompt with `cancelled`; one that does not is killed, with
       // every session it serves, unless the next task already took the connection over.
       const { connection, id } = this.session;
